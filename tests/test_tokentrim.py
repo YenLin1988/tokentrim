@@ -505,3 +505,180 @@ class SingleCLIIntegrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AuditRegressionTests(unittest.TestCase):
+    """Regression tests reproducing all 4 QA/Security Audit FAIL findings (3 P0 + 1 P1)."""
+
+    def test_regression_sec11_serve_single_file_only_blocks_env_and_dir_listing(self):
+        import http.server
+        import threading
+        import urllib.error
+        import urllib.request
+        from tokentrim.cli import make_single_report_handler
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            report = tmp_path / "report.html"
+            report.write_text("<html><body>REPORT_OK</body></html>", encoding="utf-8")
+            (tmp_path / ".env").write_text("TOP_SECRET=SHOULD_NOT_BE_SERVED", encoding="utf-8")
+            (tmp_path / "sibling.txt").write_text("SIBLING_DATA_LEAK", encoding="utf-8")
+
+            handler = make_single_report_handler(report)
+            server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+            port = server.server_address[1]
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                # Allowed: "/" and "/report.html" serve ONLY report.html with security headers
+                for allowed in ("/", "/report.html"):
+                    with urllib.request.urlopen(f"http://127.0.0.1:{port}{allowed}", timeout=5) as resp:
+                        body = resp.read().decode("utf-8")
+                        self.assertEqual(resp.status, 200)
+                        self.assertIn("REPORT_OK", body)
+                        self.assertNotIn("Directory listing", body)
+                        self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
+                        self.assertIn("default-src 'none'", resp.headers.get("Content-Security-Policy", ""))
+
+                # Blocked: sibling .env, sibling.txt, traversal, encoded traversal
+                for blocked in ("/.env", "/sibling.txt", "/../etc/passwd", "/%2e%2e/report.html", "/sub/"):
+                    with self.assertRaises(urllib.error.HTTPError) as ctx:
+                        urllib.request.urlopen(f"http://127.0.0.1:{port}{blocked}", timeout=5)
+                    self.assertEqual(ctx.exception.code, 404, f"預期 404 但 {blocked} 回傳 {ctx.exception.code}")
+                    err_body = ctx.exception.read().decode("utf-8", errors="replace")
+                    self.assertNotIn("SHOULD_NOT_BE_SERVED", err_body)
+                    self.assertNotIn("SIBLING_DATA_LEAK", err_body)
+            finally:
+                server.shutdown()
+                server.server_close()
+
+    def test_regression_sec06_underscore_filename_redaction_and_payload_secret_block(self):
+        pyz = PROJECT_ROOT / "tokentrim.pyz"
+        canary_sk = "sk-canary1234567890abcdef123456"
+        canary_ghp = "ghp_1234567890abcdefghijklmnop"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            src_dir = tmp_path / "src"
+            src_dir.mkdir()
+            secret_named = src_dir / f"leak_{canary_sk}.md"
+            secret_named.write_text(f"token: {canary_sk}\ngit: api_{canary_ghp}\n", encoding="utf-8")
+            html_out = tmp_path / "out.html"
+            tel_out = tmp_path / "tel.json"
+
+            # (a) Underscore-prefixed secret in filename must be redacted everywhere
+            proc = subprocess.run(
+                [
+                    sys.executable, str(pyz), "run", str(src_dir),
+                    "--date", "2026-12-09", "--html", str(html_out),
+                    "--telemetry-out", str(tel_out),
+                ],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertNotIn(canary_sk, proc.stdout)
+            self.assertNotIn(canary_sk, proc.stderr)
+            self.assertNotIn(canary_sk, html_out.read_text(encoding="utf-8"))
+            self.assertNotIn(canary_sk, tel_out.read_text(encoding="utf-8"))
+            parsed = json.loads(proc.stdout)
+            self.assertEqual(parsed["evidence"][0]["source_name"], "leak_[已遮蔽密鑰].md")
+            self.assertIn("possible_secret", parsed["evidence"][0]["security_flags"])
+
+            # (b) Structured payload containing secret must be rejected by `report` and `cache-put`
+            secret_payload = tmp_path / "secret_payload.json"
+            secret_payload.write_text(
+                json.dumps(
+                    {
+                        "source_ok": True,
+                        "cases": [
+                            _sample_case(name="案S", done=f"金鑰 {canary_sk}", changed=True)
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            rep = subprocess.run(
+                [sys.executable, str(pyz), "report", str(secret_payload)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(rep.returncode, 2, rep.stderr)
+            self.assertEqual(json.loads(rep.stdout)["route"], "review")
+            self.assertNotIn(canary_sk, rep.stdout)
+
+            # cache-put must refuse to write secret payload to disk
+            normal_src = tmp_path / "normal.md"
+            normal_src.write_text("普通來源文字", encoding="utf-8")
+            cache_file = tmp_path / "cache.json"
+            put = subprocess.run(
+                [
+                    sys.executable, str(pyz), "cache-put",
+                    "--source", str(normal_src), "--date", "2026-12-09",
+                    "--payload", str(secret_payload), "--cache", str(cache_file),
+                    "--verified",
+                ],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(put.returncode, 1)
+            self.assertFalse(cache_file.exists(), "含密鑰之 payload 絕不可寫入 cache.json")
+            self.assertNotIn(canary_sk, put.stderr)
+
+    def test_regression_qa_e11_symlink_loop_fail_closed_no_traceback(self):
+        pyz = PROJECT_ROOT / "tokentrim.pyz"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            a_link = tmp_path / "a.md"
+            b_link = tmp_path / "b.md"
+            os.symlink(b_link, a_link)
+            os.symlink(a_link, b_link)
+
+            # Directory containing symlink loop
+            res_dir = subprocess.run(
+                [sys.executable, str(pyz), "run", str(tmp_path), "--date", "2026-12-09"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(res_dir.returncode, 2, res_dir.stderr)
+            self.assertNotIn("Traceback", res_dir.stderr)
+            data_dir = json.loads(res_dir.stdout)
+            self.assertEqual(data_dir["route"], "review")
+            self.assertTrue(any(p["code"] == "unsafe_symlink" for p in data_dir["pending"]))
+
+            # Direct symlink loop input
+            res_direct = subprocess.run(
+                [sys.executable, str(pyz), "run", str(a_link), "--date", "2026-12-09"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(res_direct.returncode, 2, res_direct.stderr)
+            self.assertNotIn("Traceback", res_direct.stderr)
+            data_direct = json.loads(res_direct.stdout)
+            self.assertEqual(data_direct["route"], "review")
+            self.assertTrue(any(p["code"] == "unsafe_symlink" for p in data_direct["pending"]))
+
+    def test_regression_qa_f12_output_write_error_friendly_no_traceback(self):
+        pyz = PROJECT_ROOT / "tokentrim.pyz"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            src_dir = tmp_path / "sources"
+            src_dir.mkdir()
+            (src_dir / "a.md").write_text("ok", encoding="utf-8")
+
+            # Passing a directory as --html, --json-out, --telemetry-out, --history
+            for flag in ("--html", "--json-out", "--telemetry-out", "--history"):
+                proc = subprocess.run(
+                    [sys.executable, str(pyz), "run", str(src_dir), "--date", "2026-12-09", flag, str(src_dir)],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(proc.returncode, 1, f"{flag} 寫入目錄應回傳 rc=1")
+                self.assertNotIn("Traceback", proc.stderr)
+                self.assertIn("無法寫入", proc.stderr)
+
+            # weekly --html pointing to directory
+            hist_file = tmp_path / "runs.jsonl"
+            hist_file.write_text("", encoding="utf-8")
+            wk = subprocess.run(
+                [sys.executable, str(pyz), "weekly", "--history", str(hist_file), "--html", str(src_dir)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(wk.returncode, 1)
+            self.assertNotIn("Traceback", wk.stderr)
+            self.assertIn("無法寫入", wk.stderr)

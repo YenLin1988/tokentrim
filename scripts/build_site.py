@@ -100,7 +100,7 @@ def _build_index(pyz_sha256: str, pyz_size: int) -> str:
           TokenTrim 是為運行重複自動化流程的小團隊設計的本機優先省 Token 工具：規則先跑、已驗證結果以內容指紋＋日期＋版本隔離重用，來源缺失、亂碼、超預算或驗收未過一律轉人工覆核，不誤報「無新事」。
         </p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="downloads/tokentrim.pyz" download="tokentrim.pyz">下載單一 CLI（tokentrim.pyz ・ {size_kb}）</a>
+          <a class="btn btn-primary" href="#download">CLI 下載：測試中，暫未開放</a>
           <a class="btn" href="downloads/README.md">閱讀 README.md</a>
           <a class="btn" href="#report-preview">檢視本機報告範例</a>
           <a class="btn" href="pricing.html">定價（待公布）</a>
@@ -223,7 +223,7 @@ chmod +x tokentrim.pyz
           </div>
           <div class="card">
             <h3>任何漏報風險＝轉人工，不算省 Token</h3>
-            <p>已通過 15 項自動化單元與整合測試，涵蓋 4 類核心情境（無異動、卡點、待裁示、來源失敗）與 5 類邊界案例（亂碼／NUL、超大檔、跨日快取、來源缺失／空目錄／外部符號連結、輸入內含指令文字）。</p>
+            <p>已通過 19 項自動化單元、回歸與整合測試，涵蓋 4 類核心情境（無異動、卡點、待裁示、來源失敗）與 5 類邊界案例（亂碼／NUL、超大檔、跨日快取、來源缺失／空目錄／外部符號連結、輸入內含指令文字）。</p>
           </div>
         </div>
       </div>
@@ -232,19 +232,17 @@ chmod +x tokentrim.pyz
     <section class="section" id="download">
       <div class="wrap">
         <div class="section-head">
-          <h2 class="section-title">下載與完整性校驗</h2>
+          <h2 class="section-title">CLI 下載區</h2>
           <p class="section-sub">TokenTrim v0.1.0（extract-v1）</p>
         </div>
         <div class="card">
-          <div class="cta-row" style="margin-top:0;margin-bottom:14px;">
-            <a class="btn btn-primary" href="downloads/tokentrim.pyz" download="tokentrim.pyz">下載 tokentrim.pyz（{size_kb}）</a>
-            <a class="btn" href="downloads/README.md">下載／閱讀 README.md</a>
+          <span class="pill pill-amber">測試中，暫未開放</span>
+          <h3 style="margin-top:10px;">測試中，暫未開放</h3>
+          <p style="margin-top:6px;">單一執行檔 <code>tokentrim.pyz</code> 目前正進行品保與資安修復複測，待複測全數通過後才會於此處公開開放下載與 SHA-256 校驗指紋。</p>
+          <div class="cta-row" style="margin-top:16px;">
+            <a class="btn" href="downloads/README.md">閱讀技術文件 README.md</a>
             <a class="btn" href="support.html">安全聯絡與回報</a>
           </div>
-          <p>下載後可於本機執行 SHA-256 校驗，確認檔案完整無竄改：</p>
-          <pre><code>shasum -a 256 tokentrim.pyz
-# 預期指紋：
-# {pyz_sha256}  tokentrim.pyz</code></pre>
         </div>
       </div>
     </section>"""
@@ -888,14 +886,11 @@ def _build_support(pyz_sha256: str) -> str:
           <h2 class="section-title">本機完整性與離線自驗指令</h2>
           <p class="section-sub">不需連網即可在本機驗證下載檔與版本</p>
         </div>
-        <pre><code># 確認版本
+        <div class="notice">
+          <strong>下載狀態：</strong>CLI 執行檔（<code>tokentrim.pyz</code>）目前為<strong>測試中，暫未開放</strong>公開下載，待品保資安複測通過後提供下載連結與 SHA-256 校驗指紋。
+        </div>
+        <pre><code># 開放下載後可於本機執行以下離線自驗指令：
 ./tokentrim.pyz --version
-
-# 驗證 SHA-256 指紋
-shasum -a 256 tokentrim.pyz
-# {pyz_sha256}  tokentrim.pyz
-
-# 離線查看內建規則
 ./tokentrim.pyz rules</code></pre>
       </div>
     </section>"""
@@ -920,7 +915,10 @@ def build_site(project_root: Path) -> None:
     if not pyz_src.is_file():
         raise FileNotFoundError(f"找不到 {pyz_src}，請先執行 scripts/build_cli.py")
 
-    shutil.copy2(pyz_src, downloads / "tokentrim.pyz")
+    # Do NOT publish tokentrim.pyz on public docs/ until QA/Security re-audit PASS.
+    gated_pyz = downloads / "tokentrim.pyz"
+    if gated_pyz.exists():
+        gated_pyz.unlink()
     shutil.copy2(readme_src, downloads / "README.md")
 
     for name in ("report.html", "report_review.html", "weekly.html"):

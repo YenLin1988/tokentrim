@@ -1,3 +1,7 @@
+test_regression_qa_e11_symlink_loop_fail_closed_no_traceback (test_tokentrim.AuditRegressionTests) ... ok
+test_regression_qa_f12_output_write_error_friendly_no_traceback (test_tokentrim.AuditRegressionTests) ... ok
+test_regression_sec06_underscore_filename_redaction_and_payload_secret_block (test_tokentrim.AuditRegressionTests) ... ok
+test_regression_sec11_serve_single_file_only_blocks_env_and_dir_listing (test_tokentrim.AuditRegressionTests) ... ok
 test_case_1_no_change_renders_wu_xin_shi (test_tokentrim.CoreFourCasesTests) ... ok
 test_case_2_blocker_is_never_omitted (test_tokentrim.CoreFourCasesTests) ... ok
 test_case_3_decision_required_is_never_omitted (test_tokentrim.CoreFourCasesTests) ... ok
@@ -15,6 +19,6 @@ test_weekly_summary_excludes_review_runs_and_notes_under_5_days (test_tokentrim.
 test_single_cli_workflow_directory_cache_html_weekly (test_tokentrim.SingleCLIIntegrationTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 15 tests in 0.287s
+Ran 19 tests in 1.441s
 
 OK

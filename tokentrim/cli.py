@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import functools
 import hashlib
 import http.server
 import json
 import sys
+import urllib.parse
 import webbrowser
 from pathlib import Path
 from typing import Sequence
@@ -28,6 +28,15 @@ from .pipeline import (
 from .rules import RULES, list_rules, validate_and_render
 from .security import redact_secrets
 
+_SERVE_CSP = (
+    "default-src 'none'; "
+    "style-src 'unsafe-inline'; "
+    "script-src 'unsafe-inline'; "
+    "img-src 'self' data:; "
+    "base-uri 'none'; "
+    "form-action 'none';"
+)
+
 
 class PlainChineseArgumentParser(argparse.ArgumentParser):
     """ArgumentParser with concise Traditional Chinese error output."""
@@ -39,8 +48,89 @@ class PlainChineseArgumentParser(argparse.ArgumentParser):
 
 
 def _write_text_file(target: Path, content: str) -> None:
+    if target.exists() and target.is_dir():
+        raise IsADirectoryError(f"目標路徑為資料夾而非檔案：{target}")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content, encoding="utf-8")
+
+
+def _print_io_error(label: str, target: Path, exc: OSError) -> int:
+    safe_path = redact_secrets(str(target))
+    safe_msg = redact_secrets(str(exc))
+    print(f"無法寫入{label}「{safe_path}」：{safe_msg}", file=sys.stderr)
+    return 1
+
+
+def make_single_report_handler(report_path: Path) -> type[http.server.BaseHTTPRequestHandler]:
+    """Build a strict HTTP handler serving ONLY the single target HTML report file.
+
+    Blocks directory listing, sibling files (e.g. `.env`), path traversal (`..`),
+    and attaches `X-Content-Type-Options: nosniff` + offline CSP headers.
+    """
+    resolved_report = report_path.resolve(strict=True)
+    allowed_paths = frozenset({"/", f"/{resolved_report.name}"})
+
+    class SingleReportHandler(http.server.BaseHTTPRequestHandler):
+        def _send_security_headers(self) -> None:
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Security-Policy", _SERVE_CSP)
+
+        def _handle_request(self, send_body: bool) -> None:
+            raw_path = urllib.parse.urlsplit(self.path).path
+            decoded_path = urllib.parse.unquote(raw_path)
+
+            if (
+                ".." in raw_path
+                or ".." in decoded_path
+                or "\\" in raw_path
+                or "\\" in decoded_path
+                or raw_path not in allowed_paths
+                or decoded_path not in allowed_paths
+            ):
+                body = b"Not Found\n"
+                self.send_response(404)
+                self._send_security_headers()
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                if send_body:
+                    self.wfile.write(body)
+                return
+
+            try:
+                content = resolved_report.read_bytes()
+            except OSError:
+                body = b"Not Found\n"
+                self.send_response(404)
+                self._send_security_headers()
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                if send_body:
+                    self.wfile.write(body)
+                return
+
+            self.send_response(200)
+            self._send_security_headers()
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            if send_body:
+                self.wfile.write(content)
+
+        def do_GET(self) -> None:
+            self._handle_request(send_body=True)
+
+        def do_HEAD(self) -> None:
+            self._handle_request(send_body=False)
+
+        def log_message(self, format: str, *args: object) -> None:
+            # Keep server output minimal and avoid leaking query/path noise.
+            return
+
+    return SingleReportHandler
 
 
 def _cmd_run(args: argparse.Namespace) -> int:
@@ -86,27 +176,39 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
     weekly_summary = None
     if args.history is not None:
-        append_run_history(args.history, result)
-        weekly_summary = summarize_weekly(args.history, end_date=date_str)
+        try:
+            append_run_history(args.history, result)
+            weekly_summary = summarize_weekly(args.history, end_date=date_str)
+        except OSError as exc:
+            return _print_io_error("本機紀錄檔（--history）", args.history, exc)
 
     if args.json_out is not None:
-        _write_text_file(
-            args.json_out,
-            json.dumps(result, ensure_ascii=False, indent=2) + "\n",
-        )
+        try:
+            _write_text_file(
+                args.json_out,
+                json.dumps(result, ensure_ascii=False, indent=2) + "\n",
+            )
+        except OSError as exc:
+            return _print_io_error("執行結果 JSON（--json-out）", args.json_out, exc)
 
     if args.telemetry_out is not None:
-        _write_text_file(
-            args.telemetry_out,
-            json.dumps(result["telemetry"], ensure_ascii=False, indent=2) + "\n",
-        )
+        try:
+            _write_text_file(
+                args.telemetry_out,
+                json.dumps(result["telemetry"], ensure_ascii=False, indent=2) + "\n",
+            )
+        except OSError as exc:
+            return _print_io_error("匿名統計 JSON（--telemetry-out）", args.telemetry_out, exc)
 
     if args.html is not None:
-        hint = f"tokentrim run <來源> --date {date_str} --rule {args.rule} --html {args.html.name}"
-        html_doc = render_html_report(result, weekly=weekly_summary, cli_hint=hint)
-        _write_text_file(args.html, html_doc)
-        if args.open_browser:
-            webbrowser.open(args.html.resolve().as_uri())
+        try:
+            hint = f"tokentrim run <來源> --date {date_str} --rule {args.rule} --html {args.html.name}"
+            html_doc = render_html_report(result, weekly=weekly_summary, cli_hint=hint)
+            _write_text_file(args.html, html_doc)
+            if args.open_browser:
+                webbrowser.open(args.html.resolve().as_uri())
+        except OSError as exc:
+            return _print_io_error("HTML 報告（--html）", args.html, exc)
 
     if args.quiet:
         m = result["metrics"]
@@ -150,7 +252,11 @@ def _cmd_cache_put(args: argparse.Namespace) -> int:
         return 1
 
     source_path: Path = args.source
-    if not source_path.is_file():
+    try:
+        is_file = source_path.is_file()
+    except (OSError, RuntimeError):
+        is_file = False
+    if not is_file:
         print(f"找不到來源檔案：{redact_secrets(str(source_path))}", file=sys.stderr)
         return 1
 
@@ -167,11 +273,11 @@ def _cmd_cache_put(args: argparse.Namespace) -> int:
             version=PIPELINE_VERSION,
             rule=args.rule,
             date=date_str,
-            resolved_path=str(source_path.resolve()),
+            resolved_path=str(source_path.resolve(strict=True)),
             digest=digest,
             payload=payload,
         )
-    except (OSError, UnicodeError, ValueError) as exc:
+    except (OSError, UnicodeError, ValueError, RuntimeError) as exc:
         print(f"寫入快取失敗：{redact_secrets(str(exc))}", file=sys.stderr)
         return 1
 
@@ -199,11 +305,20 @@ def _cmd_weekly(args: argparse.Namespace) -> int:
         print(f"日期錯誤：{exc}", file=sys.stderr)
         return 1
 
-    summary = summarize_weekly(args.history, end_date=end_date)
+    try:
+        summary = summarize_weekly(args.history, end_date=end_date)
+    except OSError as exc:
+        safe_path = redact_secrets(str(args.history))
+        print(f"無法讀取本機紀錄檔「{safe_path}」：{redact_secrets(str(exc))}", file=sys.stderr)
+        return 1
+
     if args.html is not None:
-        _write_text_file(args.html, render_weekly_html(summary))
-        if args.open_browser:
-            webbrowser.open(args.html.resolve().as_uri())
+        try:
+            _write_text_file(args.html, render_weekly_html(summary))
+            if args.open_browser:
+                webbrowser.open(args.html.resolve().as_uri())
+        except OSError as exc:
+            return _print_io_error("每週摘要 HTML（--html）", args.html, exc)
 
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
@@ -215,16 +330,19 @@ def _cmd_rules(_args: argparse.Namespace) -> int:
 
 
 def _cmd_serve(args: argparse.Namespace) -> int:
-    report_path: Path = args.report.resolve()
-    if not report_path.is_file():
-        print(f"找不到報告檔案：{report_path}", file=sys.stderr)
+    try:
+        report_path = args.report.resolve(strict=True)
+        if not report_path.is_file():
+            print(f"找不到報告檔案：{redact_secrets(str(args.report))}", file=sys.stderr)
+            return 1
+        handler = make_single_report_handler(report_path)
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)
+    except (OSError, RuntimeError) as exc:
+        print(f"啟動本機報告伺服器失敗：{redact_secrets(str(exc))}", file=sys.stderr)
         return 1
 
-    directory = str(report_path.parent)
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=directory)
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)
     url = f"http://127.0.0.1:{server.server_address[1]}/{report_path.name}"
-    print(f"TokenTrim 本機報告伺服器已啟動（僅限本機連線）：{url}", file=sys.stderr)
+    print(f"TokenTrim 本機報告伺服器已啟動（僅限本機單檔預覽，不開放目錄瀏覽）：{url}", file=sys.stderr)
     if args.open_browser:
         webbrowser.open(url)
     try:
@@ -295,7 +413,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rules = sub.add_parser("rules", help="列出內建規則清單")
     p_rules.set_defaults(func=_cmd_rules)
 
-    p_serve = sub.add_parser("serve", help="以本機 127.0.0.1 預覽網頁報告（僅限本機）")
+    p_serve = sub.add_parser("serve", help="以本機 127.0.0.1 預覽單一網頁報告（僅限本機，不開放目錄）")
     p_serve.add_argument("report", type=Path, help="要預覽的 HTML 報告檔案")
     p_serve.add_argument("--port", type=int, default=8765, help="本機監聽埠號（預設 8765）")
     p_serve.add_argument("--open", dest="open_browser", action="store_true", help="啟動後自動開啟瀏覽器")

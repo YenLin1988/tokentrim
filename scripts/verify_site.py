@@ -17,7 +17,6 @@ REQUIRED_PAGES = (
     "terms.html",
     "refund.html",
     "support.html",
-    "downloads/tokentrim.pyz",
     "downloads/README.md",
     "examples/report.html",
     "examples/report_review.html",
@@ -53,14 +52,10 @@ def verify(project_root: Path) -> None:
         if not p.is_file():
             errors.append(f"缺少檔案：{rel}")
 
-    # Verify tokentrim.pyz checksum matches root build
-    root_pyz = project_root / "tokentrim.pyz"
+    # Verify tokentrim.pyz is NOT publicly exposed while QA re-audit is pending
     site_pyz = docs / "downloads" / "tokentrim.pyz"
-    if root_pyz.is_file() and site_pyz.is_file():
-        h1 = hashlib.sha256(root_pyz.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(site_pyz.read_bytes()).hexdigest()
-        if h1 != h2:
-            errors.append("docs/downloads/tokentrim.pyz 與根目錄 tokentrim.pyz SHA-256 不一致")
+    if site_pyz.exists():
+        errors.append("品保複測通過前不可公開提供 docs/downloads/tokentrim.pyz")
 
     # Scan HTML & CSS for forbidden tokens, broken local refs, and required disclosures
     link_re = re.compile(r"""(?:href|src)=["']([^"'#]+)(?:#[^"']*)?["']""")
@@ -94,6 +89,10 @@ def verify(project_root: Path) -> None:
     index_txt = (docs / "index.html").read_text(encoding="utf-8")
     if "連續 5 天" not in index_txt:
         errors.append("index.html 缺少 5 天真實日報驗證誠實聲明")
+    if "測試中，暫未開放" not in index_txt:
+        errors.append("index.html 下載區須標示「測試中，暫未開放」")
+    if "downloads/tokentrim.pyz" in index_txt:
+        errors.append("index.html 不可包含 tokentrim.pyz 公開下載連結")
 
     refund_txt = (docs / "refund.html").read_text(encoding="utf-8")
     if "7 日內（草案）" not in refund_txt:

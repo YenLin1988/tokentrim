@@ -5,7 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .security import has_control_chars, has_instruction_like_text
+from .security import (
+    has_control_chars,
+    has_instruction_like_text,
+    payload_contains_secret,
+    redact_secrets,
+)
 
 REQUIRED_CASE_FIELDS: tuple[str, ...] = ("name", "stage", "done", "blocker", "next")
 
@@ -102,6 +107,14 @@ def validate_and_render(data: Any, rule_name: str = "daily-report") -> dict[str,
             "model_calls": 0,
         }
 
+    # Fail-closed if any part of the structured payload contains API keys or credentials.
+    if payload_contains_secret(data):
+        return {
+            "route": "review",
+            "reason": "安全攔截：結構化資料疑似包含 API 金鑰或敏感憑證，已拒絕輸出與落檔並轉人工覆核",
+            "model_calls": 0,
+        }
+
     cases = data.get("cases")
     if not isinstance(cases, list):
         return {
@@ -133,16 +146,17 @@ def validate_and_render(data: Any, rule_name: str = "daily-report") -> dict[str,
                 }
 
         name = case["name"].strip()
+        safe_name = redact_secrets(name)
         if name in seen_names:
             return {
                 "route": "review",
-                "reason": f"案件名稱重複：「{name}」，請先去重後再產出",
+                "reason": f"案件名稱重複：「{safe_name}」，請先去重後再產出",
                 "model_calls": 0,
             }
         if type(case.get("changed")) is not bool or type(case.get("decision")) is not bool:
             return {
                 "route": "review",
-                "reason": f"案件「{name}」的異動或裁示狀態必須為明確布林值（true/false）",
+                "reason": f"案件「{safe_name}」的異動或裁示狀態必須為明確布林值（true/false）",
                 "model_calls": 0,
             }
 
@@ -151,7 +165,7 @@ def validate_and_render(data: Any, rule_name: str = "daily-report") -> dict[str,
             if not _is_valid_field_text(quote):
                 return {
                     "route": "review",
-                    "reason": f"嚴格稽核模式要求案件「{name}」附有效來源引句（quote）",
+                    "reason": f"嚴格稽核模式要求案件「{safe_name}」附有效來源引句（quote）",
                     "model_calls": 0,
                 }
 
@@ -163,10 +177,10 @@ def validate_and_render(data: Any, rule_name: str = "daily-report") -> dict[str,
             if spec.reject_instruction_fields:
                 return {
                     "route": "review",
-                    "reason": f"案件「{name}」欄位含疑似指令文字，嚴格稽核模式已攔截並轉人工覆核",
+                    "reason": f"案件「{safe_name}」欄位含疑似指令文字，嚴格稽核模式已攔截並轉人工覆核",
                     "model_calls": 0,
                 }
-            warnings.append(f"案件「{name}」欄位含疑似指令語句，已視為純文字呈現")
+            warnings.append(f"案件「{safe_name}」欄位含疑似指令語句，已視為純文字呈現")
 
         seen_names.add(name)
         stage = case["stage"].strip()
@@ -177,7 +191,7 @@ def validate_and_render(data: Any, rule_name: str = "daily-report") -> dict[str,
         decision = case["decision"]
 
         if spec.warn_on_unrecorded and ("未載" in blocker or "未載" in next_step):
-            warnings.append(f"案件「{name}」含「未載」欄位，建議複核是否缺漏原始回執")
+            warnings.append(f"案件「{safe_name}」含「未載」欄位，建議複核是否缺漏原始回執")
 
         has_blocker = blocker != "無"
         is_active = changed or decision or has_blocker

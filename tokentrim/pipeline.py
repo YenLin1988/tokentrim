@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import re
 from pathlib import Path
 from time import perf_counter
 from typing import Any, Iterable
@@ -16,11 +17,12 @@ PIPELINE_VERSION = "extract-v1"
 DEFAULT_MAX_BYTES = 65_536
 DEFAULT_MAX_FILES = 100
 DEFAULT_EXTENSIONS: tuple[str, ...] = (".md", ".txt", ".json", ".log", ".csv")
+_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def validate_iso_date(date_str: str) -> str:
-    """Validate YYYY-MM-DD calendar date and return normalized ISO date string."""
-    if not isinstance(date_str, str) or len(date_str) != 10:
+    """Validate strict YYYY-MM-DD calendar date across Python 3.9+ and 3.11+."""
+    if not isinstance(date_str, str) or not _ISO_DATE_RE.fullmatch(date_str):
         raise ValueError("日期格式必須為 YYYY-MM-DD（例如 2026-12-09）")
     try:
         parsed = dt.date.fromisoformat(date_str)
@@ -29,12 +31,24 @@ def validate_iso_date(date_str: str) -> str:
     return parsed.isoformat()
 
 
-def _is_within_directory(target: Path, root: Path) -> bool:
+def _resolve_symlink_in_dir(target: Path, root: Path) -> tuple[bool, str]:
+    """Verify symlink resolves cleanly inside root without loops or escapes.
+
+    Returns (is_safe, error_reason).
+    """
     try:
-        target.resolve().relative_to(root.resolve())
-        return True
+        resolved_target = target.resolve(strict=True)
+        resolved_root = root.resolve(strict=True)
+    except RuntimeError:
+        return False, "安全限制：偵測到循環符號連結（Symlink Loop），已拒絕讀取並轉人工覆核"
+    except OSError:
+        return False, "安全限制：偵測到無效或斷裂的符號連結，已拒絕讀取並轉人工覆核"
+
+    try:
+        resolved_target.relative_to(resolved_root)
     except ValueError:
-        return False
+        return False, "安全限制：偵測到指向資料夾外部的符號連結，已拒絕讀取並轉人工覆核"
+    return True, ""
 
 
 def discover_sources(
@@ -51,7 +65,52 @@ def discover_sources(
 
     for raw_input in inputs:
         original = Path(raw_input)
-        if not original.exists():
+
+        # Check symlink loop / broken symlink explicitly before exists()
+        try:
+            if original.is_symlink():
+                try:
+                    original.resolve(strict=True)
+                except RuntimeError:
+                    errors.append(
+                        {
+                            "source": redact_secrets(str(original)),
+                            "source_name": sanitize_source_label(original),
+                            "code": "unsafe_symlink",
+                            "reason": "安全限制：偵測到循環符號連結（Symlink Loop），已拒絕讀取並轉人工覆核",
+                            "security_flags": ["unsafe_symlink"],
+                            "raw_text_omitted": True,
+                        }
+                    )
+                    continue
+                except OSError:
+                    errors.append(
+                        {
+                            "source": redact_secrets(str(original)),
+                            "source_name": sanitize_source_label(original),
+                            "code": "missing_source",
+                            "reason": "找不到符號連結指向的來源檔案，請確認路徑是否正確",
+                            "security_flags": ["unsafe_symlink"],
+                            "raw_text_omitted": True,
+                        }
+                    )
+                    continue
+
+            exists = original.exists()
+        except (RuntimeError, OSError):
+            errors.append(
+                {
+                    "source": redact_secrets(str(original)),
+                    "source_name": sanitize_source_label(original),
+                    "code": "unsafe_symlink",
+                    "reason": "安全限制：來源路徑無法解析（疑似循環符號連結或權限異常），已轉人工覆核",
+                    "security_flags": ["unsafe_symlink"],
+                    "raw_text_omitted": True,
+                }
+            )
+            continue
+
+        if not exists:
             errors.append(
                 {
                     "source": redact_secrets(str(original)),
@@ -65,7 +124,20 @@ def discover_sources(
             continue
 
         if original.is_file():
-            resolved = original.resolve()
+            try:
+                resolved = original.resolve(strict=True)
+            except (RuntimeError, OSError):
+                errors.append(
+                    {
+                        "source": redact_secrets(str(original)),
+                        "source_name": sanitize_source_label(original),
+                        "code": "unsafe_symlink",
+                        "reason": "安全限制：來源檔案路徑解析失敗（疑似循環符號連結），已轉人工覆核",
+                        "security_flags": ["unsafe_symlink"],
+                        "raw_text_omitted": True,
+                    }
+                )
+                continue
             if resolved not in seen:
                 if len(files) >= max_files:
                     errors.append(
@@ -84,35 +156,85 @@ def discover_sources(
             continue
 
         if original.is_dir():
-            root = original.resolve()
+            try:
+                root = original.resolve(strict=True)
+                candidates = sorted(root.rglob("*"), key=lambda p: str(p.relative_to(root)))
+            except (RuntimeError, OSError) as exc:
+                errors.append(
+                    {
+                        "source": redact_secrets(str(original)),
+                        "source_name": sanitize_source_label(original),
+                        "code": "read_error",
+                        "reason": f"資料夾掃描失敗：{redact_secrets(str(exc))}",
+                        "security_flags": [],
+                        "raw_text_omitted": True,
+                    }
+                )
+                continue
+
             matched_in_dir = 0
-            # Deterministic sorted traversal, skipping hidden entries and __pycache__.
-            candidates = sorted(root.rglob("*"), key=lambda p: str(p.relative_to(root)))
+            dir_had_errors = False
             for candidate in candidates:
                 rel_parts = candidate.relative_to(root).parts
                 if any(part.startswith(".") or part == "__pycache__" for part in rel_parts):
                     continue
+
                 if candidate.is_symlink():
-                    if not _is_within_directory(candidate, root):
+                    is_safe, sym_reason = _resolve_symlink_in_dir(candidate, root)
+                    if not is_safe:
+                        dir_had_errors = True
                         errors.append(
                             {
                                 "source": redact_secrets(str(candidate)),
                                 "source_name": sanitize_source_label(candidate),
                                 "code": "unsafe_symlink",
-                                "reason": "安全限制：偵測到指向資料夾外部的符號連結，已拒絕讀取並轉人工覆核",
+                                "reason": sym_reason,
                                 "security_flags": ["unsafe_symlink"],
                                 "raw_text_omitted": True,
                             }
                         )
                         continue
-                if not candidate.is_file():
+
+                try:
+                    if not candidate.is_file():
+                        continue
+                except (RuntimeError, OSError):
+                    dir_had_errors = True
+                    errors.append(
+                        {
+                            "source": redact_secrets(str(candidate)),
+                            "source_name": sanitize_source_label(candidate),
+                            "code": "unsafe_symlink",
+                            "reason": "安全限制：無法判定檔案型態（疑似循環符號連結），已轉人工覆核",
+                            "security_flags": ["unsafe_symlink"],
+                            "raw_text_omitted": True,
+                        }
+                    )
                     continue
+
                 if ext_set and candidate.suffix.lower() not in ext_set:
                     continue
-                resolved = candidate.resolve()
+
+                try:
+                    resolved = candidate.resolve(strict=True)
+                except (RuntimeError, OSError):
+                    dir_had_errors = True
+                    errors.append(
+                        {
+                            "source": redact_secrets(str(candidate)),
+                            "source_name": sanitize_source_label(candidate),
+                            "code": "unsafe_symlink",
+                            "reason": "安全限制：偵測到無法解析的符號連結或循環連結，已拒絕讀取並轉人工覆核",
+                            "security_flags": ["unsafe_symlink"],
+                            "raw_text_omitted": True,
+                        }
+                    )
+                    continue
+
                 if resolved in seen:
                     continue
                 if len(files) >= max_files:
+                    dir_had_errors = True
                     errors.append(
                         {
                             "source": redact_secrets(str(resolved)),
@@ -128,7 +250,7 @@ def discover_sources(
                 files.append(resolved)
                 matched_in_dir += 1
 
-            if matched_in_dir == 0:
+            if matched_in_dir == 0 and not dir_had_errors:
                 errors.append(
                     {
                         "source": redact_secrets(str(root)),
@@ -181,7 +303,7 @@ def run(
     - Zero network requests and zero raw content upload.
     - Raw source text is NEVER stored in evidence, pending, telemetry, or logs.
     - Fail-closed on missing sources, encoding errors, oversized files, cross-day cache,
-      invalid payloads, or any validation failure.
+      invalid payloads, symlink loops/escapes, secrets, or any validation failure.
     """
     started = perf_counter()
     clean_date = validate_iso_date(date)

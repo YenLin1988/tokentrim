@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .rules import validate_and_render
+from .security import payload_contains_secret, redact_secrets
 
 
 def make_cache_key(
@@ -84,13 +85,17 @@ def lookup_verified_entry(
         "version": version,
         "rule": rule,
         "sha256": digest,
-        "source": resolved_path,
     }
     for meta_key, expected_val in expected_meta.items():
         if meta_key in entry and entry[meta_key] != expected_val:
             return None, f"快取隔離欄位（{meta_key}）與本次條件不符，已拒絕重用"
+    if "source" in entry and entry["source"] not in (resolved_path, redact_secrets(resolved_path)):
+        return None, "快取隔離欄位（source）與本次條件不符，已拒絕重用"
 
     payload = entry.get("payload")
+    if payload_contains_secret(payload):
+        return None, "快取項目含疑似敏感金鑰，已拒絕重用並轉人工覆核"
+
     checked = validate_and_render(payload, rule_name=rule)
     if checked.get("route") != "render":
         return None, f"快取內容未通過規則驗證：{checked.get('reason', '格式錯誤')}"
@@ -108,7 +113,10 @@ def save_verified_entry(
     digest: str,
     payload: dict[str, Any],
 ) -> str:
-    """Validate and atomically store a verified extraction entry (zero raw source text)."""
+    """Validate and atomically store a verified extraction entry (zero raw source text, zero secrets)."""
+    if payload_contains_secret(payload):
+        raise ValueError("安全攔截：結構化資料疑似包含 API 金鑰或敏感憑證，拒絕寫入快取")
+
     checked = validate_and_render(payload, rule_name=rule)
     if checked.get("route") != "render":
         raise ValueError(f"結構化資料未通過規則驗證，拒絕寫入快取：{checked.get('reason')}")
@@ -124,7 +132,7 @@ def save_verified_entry(
         "version": version,
         "rule": rule,
         "date": date,
-        "source": resolved_path,
+        "source": redact_secrets(resolved_path),
         "sha256": digest,
         "payload": payload,
     }

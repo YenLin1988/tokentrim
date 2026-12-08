@@ -30,13 +30,15 @@ _HTML_SCRIPT_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bon(?:error|load|click|mouseover|focus)\s*=", re.I),
 )
 
+# Use alphanumeric lookarounds instead of \b so underscore-prefixed names like
+# `leak_sk-canary1234567890abcdef123456.md` or `api_key_ghp_...` are reliably caught.
 _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"\bsk-[A-Za-z0-9_-]{16,}\b"),
-    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
-    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
-    re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b"),
+    re.compile(r"(?<![A-Za-z0-9-])sk-[A-Za-z0-9_-]{16,}(?![A-Za-z0-9_-])"),
+    re.compile(r"(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{20,}(?![A-Za-z0-9])"),
+    re.compile(r"(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])"),
+    re.compile(r"(?<![A-Za-z0-9-])AIza[0-9A-Za-z_-]{30,}(?![A-Za-z0-9_-])"),
     re.compile(r"-----BEGIN\s+[A-Z0-9 ]+\s+PRIVATE KEY-----"),
-    re.compile(r"\bBearer\s+[A-Za-z0-9._-]{20,}\b"),
+    re.compile(r"(?<![A-Za-z0-9])Bearer\s+[A-Za-z0-9._-]{20,}(?![A-Za-z0-9._-])"),
 )
 
 # Control chars (excluding tab \t=0x09, LF \n=0x0a, CR \r=0x0d handled separately) + bidi overrides.
@@ -65,6 +67,17 @@ def has_secret_pattern(text: str) -> bool:
     return any(pattern.search(text) for pattern in _SECRET_PATTERNS)
 
 
+def payload_contains_secret(obj: Any) -> bool:
+    """Recursively inspect any JSON-like structure for secret patterns in keys or values."""
+    if isinstance(obj, str):
+        return has_secret_pattern(obj)
+    if isinstance(obj, dict):
+        return any(payload_contains_secret(k) or payload_contains_secret(v) for k, v in obj.items())
+    if isinstance(obj, (list, tuple)):
+        return any(payload_contains_secret(item) for item in obj)
+    return False
+
+
 def scan_untrusted_text(text: str) -> list[str]:
     """Inspect untrusted text and return symbolic security flags without retaining raw text."""
     flags: list[str] = []
@@ -78,7 +91,7 @@ def scan_untrusted_text(text: str) -> list[str]:
 
 
 def redact_secrets(text: str) -> str:
-    """Scrub secret-looking patterns from error messages or metadata strings."""
+    """Scrub secret-looking patterns from error messages, paths, or metadata strings."""
     cleaned = text
     for pattern in _SECRET_PATTERNS:
         cleaned = pattern.sub("[已遮蔽密鑰]", cleaned)
