@@ -99,10 +99,16 @@
           <p class="section-sub">不需連網即可在本機驗證下載檔與版本</p>
         </div>
         <div class="notice">
-          <strong>下載狀態：</strong>CLI 執行檔（<code>tokentrim.pyz</code>）目前為<strong>測試中，暫未開放</strong>公開下載，待品保資安複測通過後提供下載連結與 SHA-256 校驗指紋。
+          <strong>版本狀態：</strong>目前公開提供 <strong>測試版 v0.1</strong>（<a href="downloads/tokentrim.pyz" download="tokentrim.pyz">tokentrim.pyz</a>），執行前請先於本機核對下方 SHA-256 校驗指紋。
         </div>
-        <pre><code># 開放下載後可於本機執行以下離線自驗指令：
+        <pre><code># 確認版本
 ./tokentrim.pyz --version
+
+# 驗證測試版 v0.1 的 SHA-256 指紋
+shasum -a 256 tokentrim.pyz
+# cd4e9fa63fdde5c74c314d583f551299206cd731b5e10d1cc5b713a9cf1ed289  tokentrim.pyz
+
+# 離線查看內建規則
 ./tokentrim.pyz rules</code></pre>
       </div>
     </section>
