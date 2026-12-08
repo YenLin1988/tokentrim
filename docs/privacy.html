@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self'; base-uri 'self'; form-action 'none';">
+  <meta name="description" content="TokenTrim 隱私權政策草案（中英雙語），說明本機優先、零原文上傳資料邊界與用戶隱私權。">
+  <title>隱私權政策草案 — TokenTrim</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html">
+        <span class="seal" aria-hidden="true"></span>
+        <span>TokenTrim</span>
+      </a>
+      <nav class="nav" aria-label="主導覽">
+        <a href="index.html">首頁</a>
+        <a href="pricing.html">定價</a>
+        <a href="privacy.html" class="active">隱私權政策</a>
+        <a href="terms.html">服務條款</a>
+        <a href="refund.html">退款政策</a>
+        <a href="support.html">支援與安全</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="doc-head">
+      <div class="wrap">
+        <span class="pill pill-amber">v0.1 草案（2026-12-09）</span>
+        <h1 style="margin-top:10px;">隱私權政策 / Privacy Policy</h1>
+        <div class="doc-meta">
+          <span><strong>營運主體：</strong>澄星工作室（對外署名：Yen-Che Lin）</span>
+          <span><strong>隱私與支援信箱：</strong><a href="mailto:novacraftlabs.tw@gmail.com">novacraftlabs.tw@gmail.com</a></span>
+          <span><strong>生效狀態：</strong>草案版本，正式生效日將於公開收費與線上服務啟用前公告</span>
+        </div>
+        <div class="lang-jump">
+          <a class="btn" href="#zh-tw">繁體中文版</a>
+          <a class="btn" href="#en-us">English Version</a>
+        </div>
+        <div class="notice">
+          <strong>草案說明：</strong>本文件為 TokenTrim 上線前公開之 v0.1 隱私權政策草案。目前僅提供本機免費版 CLI（零外連、零雲端遙測、無線上收款）；未定之雲端與付款次處理者及正式自訂網域，將於啟用對應線上服務前補齊公告。
+        </div>
+      </div>
+    </section>
+
+    <article class="wrap doc-body">
+      <section id="zh-tw">
+        <h2>第一部分：繁體中文版（隱私權政策）</h2>
+        <p>
+          <strong>生效日期：</strong>草案版本（2026-12-09），正式生效日將於公開收費前公告<br>
+          <strong>最後更新日期：</strong>2026-12-09<br>
+          <strong>資料控制者／營運者：</strong>澄星工作室（對外署名：Yen-Che Lin，以下簡稱「我們」或「本服務提供者」）<br>
+          <strong>聯絡信箱：</strong><a href="mailto:novacraftlabs.tw@gmail.com">novacraftlabs.tw@gmail.com</a><br>
+          <strong>官方網站：</strong>官方自訂網域待定（目前由本靜態公告頁提供）
+        </p>
+        <p>
+          歡迎使用 <strong>TokenTrim</strong>（包含本機命令列工具 CLI、本機網頁報告介面及相關線上服務，以下合稱「TokenTrim」或「本服務」）。我們重視您的隱私與資料主權，TokenTrim 採「本機優先（Local-First）」架構設計，致力於最小化個人資料蒐集。請於使用本服務前詳細閱讀本《隱私權政策》。
+        </p>
+
+        <h3>1. 資料邊界總覽：本機處理 vs. 上傳資料</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>資料類別</th>
+                <th>是否離開您的電腦</th>
+                <th>說明與保護措施</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>您的工作檔案、資料夾內容、規則內容與 AI 提示詞／回應原文</strong></td>
+                <td><span class="pill pill-jade">否（保留於本機）</span></td>
+                <td>規則比對、內容指紋雜湊計算、本機快取與本機網頁報告均在您的裝置內執行，TokenTrim 伺服器不接收亦不儲存您的原始檔案內容或 AI 原文。</td>
+              </tr>
+              <tr>
+                <td><strong>本機快取索引（內容指紋、日期、版本）</strong></td>
+                <td><span class="pill pill-jade">否（保留於本機）</span></td>
+                <td>以「內容雜湊指紋＋日期＋版本」隔離存於本機環境，不記錄原文片段。</td>
+              </tr>
+              <tr>
+                <td><strong>第三方 AI 供應商 API 金鑰</strong></td>
+                <td><span class="pill pill-jade">否（不落檔、不回傳）</span></td>
+                <td>依本服務安全設計，API 金鑰不寫入永久設定檔且不傳送至 TokenTrim 伺服器。</td>
+              </tr>
+              <tr>
+                <td><strong>用量統計遙測（Usage Telemetry）</strong></td>
+                <td><span class="pill">是（僅限啟用線上服務時上傳計數）</span></td>
+                <td>僅上傳用於方案計額、品質追蹤與每週摘要之非內容統計數據（見第 2 條），<strong>不含原始內容、不含檔名或本機完整路徑、不含提示詞或回應原文</strong>。（目前本機版預設零上傳。）</td>
+              </tr>
+              <tr>
+                <td><strong>帳號、授權與帳務資料</strong></td>
+                <td><span class="pill">是（依需求處理）</span></td>
+                <td>註冊／購買付費方案時提供之電子郵件、授權狀態與付款處理商回傳之交易識別資訊（見第 2 條）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="notice notice-jade">
+          <strong>上線前工程鎖定：</strong>本政策所載「零原始內容上傳」宣告，將於正式線上版發布前經實測探針（Canary Payload）驗證所有遙測封包與錯誤日誌確實未夾帶原文、檔名、路徑或個人識別資訊（PII）。
+        </div>
+
+        <h3>2. 我們蒐集的資料類型與用途</h3>
+        <ol>
+          <li>
+            <strong>用量統計資料（Usage Telemetry）</strong>：當未來啟用線上方案並由您連線回報用量時，我們僅蒐集以下結構化計數與狀態欄位：
+            <ul>
+              <li>執行次數、模型呼叫次數、Token 消耗統計（如輸入／輸出 Token 總計）、快取命中次數；</li>
+              <li>規則攔截次數、轉交人工處理次數（例如來源缺失、超預算或驗收未過之事件計數）及漏報風險旗標計數；</li>
+              <li>軟體版本號、作業系統類型、方案層級與匿名化授權／工作區識別碼。</li>
+            </ul>
+            <strong>用途：</strong>計算免費／付費方案額度、產出用量報告、偵測系統異常與維持服務穩定。
+          </li>
+          <li><strong>帳號與聯絡資料：</strong>當您註冊帳號、申請授權金鑰或聯繫客服時，我們可能蒐集您的電子郵件地址、團隊顯示名稱及您主動提供之客服往來紀錄。</li>
+          <li><strong>付款與稅務資料：</strong>付費方案之結帳、扣款與稅務處理將委由第三方付款服務商（待正式上線前公告，目前尚未啟用線上收款）執行。我們<strong>不蒐集亦不儲存</strong>您的完整信用卡號、安全碼（CVV）或銀行帳號密碼；我們僅留存付款商提供之交易編號、方案狀態、訂閱期間、發票／收據紀錄及稅務所在國別。</li>
+          <li><strong>基本連線安全日誌：</strong>為防範濫用、DDoS 攻擊與未授權存取，伺服器端 API 可能暫存必要之連線中繼資料（如 IP 位址、時間戳、HTTP 狀態碼與錯誤代碼），僅供資安防禦與除錯使用。</li>
+        </ol>
+
+        <h3>3. 第三方 AI 供應商與本機外連說明（BYOK / 客戶自備模型）</h3>
+        <p>TokenTrim 採「規則先行 → 內容指紋快取 → 必要時才呼叫模型」流程。當規則與快取未命中且您已設定自行使用第三方 AI 模型供應商（例如 OpenAI、Anthropic、Google Gemini 等）時：</p>
+        <ul>
+          <li>相關請求係由<strong>您的本機裝置直接傳送</strong>至您所選用之第三方 AI 供應商，不經由 TokenTrim 伺服器中轉或留存；</li>
+          <li>您在啟用任何第三方 AI 模型連線前，應明確知悉傳送對象、用途與資料範圍，並由您主動設定與顯式同意（Opt-in）啟用；</li>
+          <li>該第三方供應商對您資料之處理與留存，完全受您與該供應商間之契約與隱私權政策規範。</li>
+        </ul>
+
+        <h3>4. 處理個人資料之法律依據（GDPR）</h3>
+        <p>若您位於歐洲經濟區（EEA）、英國或瑞士，我們依歐盟《一般資料保護規則》（GDPR）第 6 條處理您的個人資料：</p>
+        <ul>
+          <li><strong>履行契約（Art. 6(1)(b)）：</strong>提供帳號授權、限額管理、付費訂閱與客戶支援。</li>
+          <li><strong>正當利益（Art. 6(1)(f)）：</strong>維護服務安全、防止濫用與彙整匿名化用量統計。</li>
+          <li><strong>法定義務（Art. 6(1)(c)）：</strong>遵守稅務、會計及法定資料保存規定。</li>
+          <li><strong>當事人同意（Art. 6(1)(a)）：</strong>寄送產品更新通知或您主動選擇之選用功能（您得隨時撤回同意）。</li>
+        </ul>
+
+        <h3>5. 資料分享與次處理者（Sub-processors）</h3>
+        <p>我們<strong>絕不販售（Sell）或為跨情境行為廣告而共享（Share）您的個人資料</strong>。僅於提供本服務之必要範圍內，委託受契約約束之第三方服務商處理（目前本機版未啟用雲端遙測與線上收款，正式啟用前將公告完整名單與區域）：</p>
+        <ul>
+          <li><strong>雲端基礎設施與遙測資料庫：</strong>待正式啟用線上遙測前公告（目前未啟用）</li>
+          <li><strong>付款與訂閱服務商：</strong>待正式開通付費方案前公告（目前未啟用）</li>
+          <li><strong>電子郵件與客服系統：</strong>澄星工作室支援信箱系統（<a href="mailto:novacraftlabs.tw@gmail.com">novacraftlabs.tw@gmail.com</a>）</li>
+        </ul>
+        <p>如涉及跨境資料傳輸（包括自 EEA／英國傳輸至台灣或其他地區），我們將採取適當防護措施，包括歐盟標準契約條款（SCCs）或等效法律機制。</p>
+
+        <h3>6. 資料保留期限</h3>
+        <ul>
+          <li><strong>帳號與授權資料：</strong>於帳號存續期間保留；您申請刪除帳號後，將於 <strong>30 日內</strong>自活動資料庫永久刪除或匿名化，備份日誌將於 <strong>90 日內</strong>自動覆寫清除。</li>
+          <li><strong>安全連線日誌：</strong>最長保留 <strong>90 日</strong>（除涉及資安事件調查必要者外）。</li>
+          <li><strong>帳務與稅務憑證：</strong>依適用稅法與商業會計法規定保留（通常為 5 至 7 年）。</li>
+        </ul>
+
+        <h3>7. 您的隱私權與行使方式</h3>
+        <p>您可隨時寄信至 <a href="mailto:novacraftlabs.tw@gmail.com">novacraftlabs.tw@gmail.com</a> 行使下列權利（我們將於驗證身分後於法定期限內回覆，原則上不超過 30 日）：</p>
+        <ol>
+          <li><strong>歐盟／英國（GDPR / UK GDPR）：</strong>查閱權、更正權、刪除權（被遺忘權）、限制處理權、資料可攜權、反對權，以及向當地資料保護主管機關申訴之權利。</li>
+          <li><strong>美國加州（CCPA / CPRA）：</strong>知情權（知悉蒐集類別與來源）、刪除權、更正不實資訊權、選擇退出販售／共享權（<strong>本服務不販售亦不共享個人資訊，Does NOT sell or share personal information</strong>），以及行使權利不受歧視之權利。</li>
+          <li>
+            <strong>台灣《個人資料保護法》（第 3 條及第 8 條告知事項）：</strong>
+            <ul>
+              <li><strong>蒐集機關：</strong>澄星工作室（Yen-Che Lin）。</li>
+              <li><strong>利用期間、地區、對象及方式：</strong>於上述目的存續期間及法定保存期限內，於台灣及本服務雲端伺服器所在地區，由我們與受託次處理者以自動化機器或其他非自動化方式利用。</li>
+              <li><strong>當事人權利：</strong>得請求查詢或閱覽、製給複製本、補充或更正、停止蒐集／處理／利用、請求刪除。</li>
+              <li><strong>自由選擇提供之影響：</strong>若您選擇不提供必要之帳號或帳務資料，可能無法啟用付費方案或接收專屬支援服務（不影響本機免費功能之基本使用，視版本設計而定）。</li>
+            </ul>
+          </li>
+        </ol>
+
+        <h3>8. 未成年人保護</h3>
+        <p>本服務主要面向團隊與商業／專業開發者，不以未滿 16 歲（或當地法定數位同意年齡）之未成年人為對象，亦不刻意蒐集其個人資料。若發現誤蒐集情事，請聯繫 <a href="mailto:novacraftlabs.tw@gmail.com">novacraftlabs.tw@gmail.com</a>，我們將立即刪除。</p>
+
+        <h3>9. 政策修訂與聯絡方式</h3>
+        <p>如本政策有重大變更，我們將於網站公告或以電子郵件提前通知。如有任何隱私疑問或行使權利需求，請聯絡：</p>
+        <ul>
+          <li><strong>聯絡人：</strong>Yen-Che Lin（澄星工作室）</li>
+          <li><strong>電子郵件：</strong><a href="mailto:novacraftlabs.tw@gmail.com">novacraftlabs.tw@gmail.com</a></li>
+        </ul>
+      </section>
+
+      <section id="en-us">
+        <h2>Part 2: English Version (Privacy Policy — Draft)</h2>
+        <p>
+          <strong>Status / Effective Date:</strong> Draft v0.1 (2026-12-09); official effective date will be announced prior to paid launch.<br>
+          <strong>Data Controller / Operator:</strong> Yen-Che Lin (operating as 澄星工作室) ("we," "us," or "our")<br>
+          <strong>Contact Email:</strong> <a href="mailto:novacraftlabs.tw@gmail.com">novacraftlabs.tw@gmail.com</a><br>
+          <strong>Website:</strong> Official custom domain TBA (currently hosted on this static notice site)
+        </p>
+        <p>This Privacy Policy explains how we handle information when you use <strong>TokenTrim</strong> (including the TokenTrim CLI, local web reporting interface, and related online services, collectively the "Service"). TokenTrim is engineered with a <strong>Local-First</strong> architecture to minimize data collection and keep your raw operational content on your own device.</p>
+
+        <h3>1. Local-First Data Boundary (What Stays Local vs. What Is Uploaded)</h3>
+        <ul>
+          <li><strong>Data That Stays Exclusively on Your Device:</strong> Your local folders, source files, rule configurations, prompts, model outputs, local cache entries (isolated by content hash fingerprint, date, and version), and third-party AI API keys remain on your device. TokenTrim does not write raw prompts/outputs to cache logs, does not persist API keys to disk, and does not transmit raw file contents or prompts to TokenTrim servers.</li>
+          <li><strong>Usage Telemetry Uploaded to TokenTrim:</strong> When online reporting or quota tracking is enabled in future releases, TokenTrim uploads <strong>usage statistics only (zero raw content)</strong>, limited to structured counters and operational metadata (see Section 2). The current local CLI performs zero external uploads.</li>
+        </ul>
+        <p><em>Pre-Release Verification Requirement:</em> Prior to public online launch, every telemetry payload and error log schema must pass automated canary-token probing to confirm zero leakage of raw content, file names, local file paths, or personal identifiers.</p>
+
+        <h3>2. Information We Collect and How We Use It</h3>
+        <ol>
+          <li><strong>Usage Telemetry (Non-Content Statistics):</strong> Aggregate and count-based metrics including model invocation counts, token usage totals, cache hit counts, rule bypass counts, human-escalation counts (e.g., missing source, budget cap reached, or verification failure), missed-alert risk flags, CLI/app version, OS type, plan tier, and an anonymized license/workspace identifier. Used to enforce plan quotas, generate usage summaries, and maintain reliability.</li>
+          <li><strong>Account and Support Information:</strong> Email address, display/team name, license status, and support correspondence you send to <a href="mailto:novacraftlabs.tw@gmail.com">novacraftlabs.tw@gmail.com</a>.</li>
+          <li><strong>Billing and Tax Metadata:</strong> When paid plans launch, payment processing will be handled by a third-party payment processor (to be announced prior to checkout launch). We <strong>do not collect or store</strong> full credit card numbers or CVV codes. We receive only transaction IDs, subscription status, billing country, and invoice/tax records required for compliance.</li>
+          <li><strong>Security &amp; Access Logs:</strong> Standard server metadata (IP address, timestamp, HTTP status code, error code) temporarily retained solely for abuse prevention, security monitoring, and debugging.</li>
+        </ol>
+
+        <h3>3. Third-Party AI Providers (Customer-Configured / BYOK)</h3>
+        <p>TokenTrim follows a deterministic-first workflow (rules → content-fingerprint cache → model invocation only when necessary). When you configure TokenTrim to call a third-party AI provider (such as OpenAI, Anthropic, or Google Gemini):</p>
+        <ul>
+          <li>Requests are sent <strong>directly from your local device</strong> to the AI provider you select and do not pass through TokenTrim servers.</li>
+          <li>You must explicitly configure and opt in to any external AI provider connection after reviewing the provider's data destination, purpose, and scope.</li>
+          <li>Your relationship with that third-party provider is governed solely by your agreement with them and their privacy policy.</li>
+        </ul>
+
+        <h3>4. Legal Bases for Processing (EEA, UK, and Switzerland — GDPR)</h3>
+        <ul>
+          <li><strong>Performance of a Contract (Art. 6(1)(b)):</strong> Provisioning licenses, enforcing quotas, processing subscriptions, and providing support.</li>
+          <li><strong>Legitimate Interests (Art. 6(1)(f)):</strong> Preventing abuse, securing infrastructure, and maintaining service reliability.</li>
+          <li><strong>Legal Obligation (Art. 6(1)(c)):</strong> Retaining billing and tax records where legally required.</li>
+          <li><strong>Consent (Art. 6(1)(a)):</strong> Optional communications or features (withdrawable at any time).</li>
+        </ul>
+
+        <h3>5. Data Sharing, Sub-processors, and International Transfers</h3>
+        <p>We <strong>do NOT sell or share personal information</strong> (as defined under the CCPA/CPRA) for monetary value or cross-context behavioral advertising. Sub-processors (cloud infrastructure, telemetry region, and payment processor) will be disclosed prior to enabling online telemetry or paid billing. Where personal data is transferred internationally (including outside the EEA/UK), we rely on recognized safeguards such as the EU Standard Contractual Clauses (SCCs) or equivalent mechanisms.</p>
+
+        <h3>6. Data Retention</h3>
+        <ul>
+          <li><strong>Account &amp; License Data:</strong> Retained while your account is active. Upon verified deletion request, active database records are permanently deleted or anonymized within <strong>30 days</strong>, and encrypted backups are overwritten within <strong>90 days</strong>.</li>
+          <li><strong>Security Logs:</strong> Retained for up to <strong>90 days</strong>, unless required longer for active security incident investigation.</li>
+          <li><strong>Billing &amp; Tax Records:</strong> Retained as required by applicable tax and accounting laws (typically 5–7 years).</li>
+        </ul>
+
+        <h3>7. Your Privacy Rights</h3>
+        <p>To exercise any privacy right, email <a href="mailto:novacraftlabs.tw@gmail.com">novacraftlabs.tw@gmail.com</a>. We respond to verified requests within 30 days (or shorter periods required by applicable law).</p>
+        <ul>
+          <li><strong>EEA / UK Residents (GDPR / UK GDPR):</strong> Right of access, rectification, erasure, restriction of processing, data portability, objection, and the right to lodge a complaint with your local supervisory authority.</li>
+          <li><strong>California Residents (CCPA / CPRA):</strong> Right to know, delete, correct inaccurate personal information, opt out of sale/sharing (<strong>we do NOT sell or share personal information</strong>), and right to non-discrimination.</li>
+          <li><strong>Taiwan Residents (Taiwan PDPA):</strong> Right to inquire/review, request copies, supplement/correct, demand cessation of collection/processing/use, and request deletion under Article 3 of Taiwan's Personal Data Protection Act.</li>
+        </ul>
+
+        <h3>8. Children's Privacy</h3>
+        <p>The Service is intended for business teams and adult professionals and is not directed to individuals under 16 (or the applicable age of digital consent). If you believe we inadvertently collected data from a minor, contact <a href="mailto:novacraftlabs.tw@gmail.com">novacraftlabs.tw@gmail.com</a> for immediate deletion.</p>
+
+        <h3>9. Changes and Contact</h3>
+        <p>We will notify you of material changes via website notice or email before they take effect.<br>
+        <strong>Contact:</strong> Yen-Che Lin | <a href="mailto:novacraftlabs.tw@gmail.com">novacraftlabs.tw@gmail.com</a></p>
+      </section>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <strong>TokenTrim</strong> ・ 澄星工作室（對外署名：Yen-Che Lin）<br>
+        支援與安全聯絡：<a href="mailto:novacraftlabs.tw@gmail.com">novacraftlabs.tw@gmail.com</a> ・ 零追蹤腳本・零外部資源
+      </div>
+      <div class="footer-links">
+          <a href="index.html">首頁</a>
+          <a href="pricing.html">定價</a>
+          <a href="privacy.html">隱私權政策</a>
+          <a href="terms.html">服務條款</a>
+          <a href="refund.html">退款政策</a>
+          <a href="support.html">支援與安全</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

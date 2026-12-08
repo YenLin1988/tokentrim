@@ -1,0 +1,118 @@
+{
+  "version": "extract-v1",
+  "date": "2026-12-09",
+  "run_at_utc": "2026-12-08T16:35:34+00:00",
+  "rule": "daily-report",
+  "route": "render",
+  "reason": "全部來源均通過當日已驗證快取與確定性規則檢核，零模型呼叫產出",
+  "metrics": {
+    "model_calls": 0,
+    "model_tokens": 0,
+    "baseline_tokens_per_run": 28292,
+    "saved_tokens": 28292,
+    "counted_as_saved": true,
+    "sources_total": 2,
+    "cache_hits": 2,
+    "cache_hit_rate": 1.0,
+    "manual_rework": 0,
+    "omission_risk": "low",
+    "omission_risk_reason": "全部指定來源均完成指紋核對與規則驗收，無缺漏異常",
+    "bytes_read": 149,
+    "max_bytes": 65536,
+    "seconds": 0.000214
+  },
+  "security": {
+    "raw_content_uploaded": false,
+    "raw_content_recorded": false,
+    "secrets_written": false,
+    "input_treated_as_data_only": true,
+    "instruction_like_count": 0,
+    "secret_pattern_count": 0,
+    "cache_isolation": "version+rule+date+path+sha256"
+  },
+  "warnings": [],
+  "evidence": [
+    {
+      "source": "/private/var/folders/ms/2mstq4_17d33_943lzpzjdnc0000gn/T/tmp.OK7B91OdCM/case_alpha.md",
+      "source_name": "case_alpha.md",
+      "sha256": "736aeba05f91e35f0cad496cedf7d68f825d93debebe51aa87a035a7510a69ea",
+      "bytes": 101,
+      "cache_key": "9bb41d9be12c0087acdeec10da5adbbb55318ca017add0fb3af891f422a4c3c5",
+      "status": "cache_hit",
+      "security_flags": []
+    },
+    {
+      "source": "/private/var/folders/ms/2mstq4_17d33_943lzpzjdnc0000gn/T/tmp.OK7B91OdCM/case_beta.md",
+      "source_name": "case_beta.md",
+      "sha256": "82afedbaf2f3d5e89905149253de2d5e997a6a35ceaeb96b1bc7b54f300ca14f",
+      "bytes": 48,
+      "cache_key": "90090eb19808468a33f78bff71fdfe7e18b2e968734fc411ff6437c1a905eb81",
+      "status": "cache_hit",
+      "security_flags": []
+    }
+  ],
+  "pending": [],
+  "cases": [
+    {
+      "name": "範例案 A（無異動）",
+      "stage": "維運監測",
+      "done": "每日自動健康探測正常",
+      "blocker": "無",
+      "next": "維持監測",
+      "changed": false,
+      "decision": false,
+      "active": false,
+      "quote": "每日自動健康探測正常"
+    },
+    {
+      "name": "範例案 B（有卡點）",
+      "stage": "上線前驗收",
+      "done": "完成單元測試與離線報告產生",
+      "blocker": "尚待完成連續 5 日真實排程實測",
+      "next": "接入測試排程蒐集 5 日實測數據",
+      "changed": true,
+      "decision": false,
+      "active": true,
+      "quote": "尚待完成連續 5 日真實排程實測"
+    },
+    {
+      "name": "範例案 C（待裁示）",
+      "stage": "定價訪談前",
+      "done": "整理免費版與付費版限額草案",
+      "blocker": "無",
+      "next": "確認付費版訪談對象名單",
+      "changed": true,
+      "decision": true,
+      "active": true,
+      "quote": "確認付費版訪談對象名單"
+    }
+  ],
+  "telemetry": {
+    "schema_version": "tokentrim-telemetry-v1",
+    "recorded_at_utc": "2026-12-08T16:35:34+00:00",
+    "date": "2026-12-09",
+    "version": "extract-v1",
+    "rule": "daily-report",
+    "route": "render",
+    "model_calls": 0,
+    "model_tokens": 0,
+    "saved_tokens": 28292,
+    "counted_as_saved": true,
+    "sources_total": 2,
+    "cache_hits": 2,
+    "cache_hit_rate": 1.0,
+    "manual_rework": 0,
+    "omission_risk": "low",
+    "bytes_read": 149,
+    "seconds": 0.000214,
+    "instruction_like_count": 0,
+    "secret_pattern_count": 0,
+    "contains_raw_content": false
+  },
+  "cache_hits": 2,
+  "model_calls": 0,
+  "model_tokens": 0,
+  "bytes_read": 149,
+  "seconds": 0.000214,
+  "report": "範例案 B（有卡點）｜上線前驗收｜完成單元測試與離線報告產生｜尚待完成連續 5 日真實排程實測｜接入測試排程蒐集 5 日實測數據｜無需裁示\n範例案 C（待裁示）｜定價訪談前｜整理免費版與付費版限額草案｜無｜確認付費版訪談對象名單｜需裁示\n其餘無新事：範例案 A（無異動）"
+}

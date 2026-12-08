@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none';">
+  <title>TokenTrim 每週省錢摘要 — 2026-12-03 ~ 2026-12-09</title>
+  <style>
+:root {
+  --bg: #FAF9F6;
+  --surface: #FFFFFF;
+  --surface-subtle: #F4F2EC;
+  --border: #E7E5E0;
+  --border-strong: #D6D3CB;
+  --ink: #18181B;
+  --ink-2: #57534E;
+  --ink-3: #78716C;
+  --jade: #0F766E;
+  --jade-bg: #F0FDFA;
+  --jade-border: #CCFBF1;
+  --vermilion: #B42318;
+  --vermilion-bg: #FEF3F2;
+  --vermilion-border: #FECDCA;
+  --amber: #B45309;
+  --amber-bg: #FFFBEB;
+  --amber-border: #FDE68A;
+  --radius: 10px;
+  --font-sans: "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 36px 24px 64px;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--vermilion);
+  display: inline-block;
+}
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.subtitle {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+}
+.pill-jade {
+  background: var(--jade-bg);
+  border-color: var(--jade-border);
+  color: var(--jade);
+}
+.pill-vermilion {
+  background: var(--vermilion-bg);
+  border-color: var(--vermilion-border);
+  color: var(--vermilion);
+}
+.pill-amber {
+  background: var(--amber-bg);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 20px;
+}
+.step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.step-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.step-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.step-desc {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.verdict {
+  margin-top: 20px;
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.verdict-jade {
+  border-left: 3px solid var(--jade);
+}
+.verdict-vermilion {
+  border-left: 3px solid var(--vermilion);
+  background: var(--vermilion-bg);
+  border-color: var(--vermilion-border);
+  border-left-color: var(--vermilion);
+}
+.verdict-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 2px;
+}
+.verdict-reason {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-top: 20px;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.kpi-label {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-bottom: 6px;
+}
+.kpi-value {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.kpi-sub {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.kpi-jade .kpi-value { color: var(--jade); }
+.kpi-vermilion .kpi-value { color: var(--vermilion); }
+.kpi-amber .kpi-value { color: var(--amber); }
+
+.section {
+  margin-top: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+}
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.section-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.section-meta {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.report-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+.btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: var(--font-sans);
+}
+.btn:hover { background: var(--surface-subtle); }
+.btn.active {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+.filter-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--ink-3);
+  font-size: 12px;
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+td {
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: none; }
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.review-item {
+  border: 1px solid var(--vermilion-border);
+  background: var(--vermilion-bg);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.review-item-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--vermilion);
+}
+.review-item-reason {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.warn-banner {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--amber-border);
+  background: var(--amber-bg);
+  color: var(--amber);
+  font-size: 12.5px;
+}
+.security-strip {
+  margin-top: 24px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.telemetry-box {
+  margin-top: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-x: auto;
+  display: none;
+}
+.telemetry-box.open { display: block; }
+.hidden { display: none !important; }
+.empty-note {
+  color: var(--ink-3);
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+.footer {
+  margin-top: 28px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+@media (max-width: 860px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .steps { grid-template-columns: 1fr; }
+}
+@media print {
+  body { background: #FFFFFF; }
+  .btn, .filter-group { display: none; }
+}
+</style>
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-row">
+          <span class="mark" aria-hidden="true"></span>
+          <h1 class="title">TokenTrim</h1>
+          <span class="pill">每週省錢摘要</span>
+        </div>
+        <div class="subtitle">本機離線彙整・僅計入已通過驗證的實際紀錄・零原文資料</div>
+      </div>
+      <div class="badges">
+        <span class="pill mono">2026-12-03 ～ 2026-12-09</span>
+      </div>
+    </header>
+    
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">每週省錢摘要（2026-12-03 ～ 2026-12-09）</h2>
+        <span class="section-meta">有效天數：1 天・總執行 2 次</span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">通過 / 轉人工</div>
+          <div class="kpi-value">1 / 1</div>
+          <div class="kpi-sub">失敗不計入節省</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">週模型呼叫</div>
+          <div class="kpi-value">0</div>
+          <div class="kpi-sub">規則與快取路徑</div>
+        </div>
+        <div class="kpi kpi-jade">
+          <div class="kpi-label">週實測省下 Token</div>
+          <div class="kpi-value">28,292</div>
+          <div class="kpi-sub">僅累計已驗證通過次數</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">平均快取命中</div>
+          <div class="kpi-value">50.0%</div>
+          <div class="kpi-sub">依內容＋日期＋版本隔離</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">人工重工累計</div>
+          <div class="kpi-value">2</div>
+          <div class="kpi-sub">高漏報風險次數：1</div>
+        </div>
+      </div>
+      <div class="warn-banner">近 7 日僅累積 1 天實測紀錄（尚未達 PRD 連續 5 天對外驗證門檻），數據僅呈現實際已發生紀錄，不進行外推。</div>
+      <div style="overflow-x:auto;margin-top:14px;">
+        <table>
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th class="num">執行次數</th>
+              <th class="num">通過 / 覆核</th>
+              <th class="num">模型呼叫</th>
+              <th class="num">實測節省 Token</th>
+              <th class="num">快取命中</th>
+              <th class="num">人工重工</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class='mono'>2026-12-03</td><td class='num'>0</td><td class='num'>0 / 0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>—</td><td class='num'>0</td></tr><tr><td class='mono'>2026-12-04</td><td class='num'>0</td><td class='num'>0 / 0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>—</td><td class='num'>0</td></tr><tr><td class='mono'>2026-12-05</td><td class='num'>0</td><td class='num'>0 / 0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>—</td><td class='num'>0</td></tr><tr><td class='mono'>2026-12-06</td><td class='num'>0</td><td class='num'>0 / 0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>—</td><td class='num'>0</td></tr><tr><td class='mono'>2026-12-07</td><td class='num'>0</td><td class='num'>0 / 0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>—</td><td class='num'>0</td></tr><tr><td class='mono'>2026-12-08</td><td class='num'>0</td><td class='num'>0 / 0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>—</td><td class='num'>0</td></tr><tr><td class='mono'>2026-12-09</td><td class='num'>2</td><td class='num'>1 / 1</td><td class='num'>0</td><td class='num'>28,292</td><td class='num'>2/4</td><td class='num'>2</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    
+    <footer class="footer">
+      <div>本機週摘要・所有資料均停留於本機</div>
+      <div>TokenTrim</div>
+    </footer>
+  </main>
+</body>
+</html>

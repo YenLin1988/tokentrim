@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tokentrim"
+version = "0.1.0"
+description = "TokenTrim — 本機優先、規則先行、零原文上傳的 AI 省 Token CLI 與報告工具"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+tokentrim = "tokentrim.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["tokentrim*"]

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self'; base-uri 'self'; form-action 'none';">
+  <meta name="description" content="TokenTrim：規則先行、內容指紋快取、本機離線報告、零原文上傳的省 Token CLI 工具。">
+  <title>TokenTrim — 本機優先、零原文上傳的 AI 省 Token 工具</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html">
+        <span class="seal" aria-hidden="true"></span>
+        <span>TokenTrim</span>
+      </a>
+      <nav class="nav" aria-label="主導覽">
+        <a href="index.html" class="active">首頁</a>
+        <a href="pricing.html">定價</a>
+        <a href="privacy.html">隱私權政策</a>
+        <a href="terms.html">服務條款</a>
+        <a href="refund.html">退款政策</a>
+        <a href="support.html">支援與安全</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <span class="eyebrow">本機優先・規則先行・零原文上傳</span>
+        <h1>用確定性規則與內容指紋快取，替重複 AI 自動化守住每一次呼叫</h1>
+        <p class="hero-lead">
+          TokenTrim 是為運行重複自動化流程的小團隊設計的本機優先省 Token 工具：規則先跑、已驗證結果以內容指紋＋日期＋版本隔離重用，來源缺失、亂碼、超預算或驗收未過一律轉人工覆核，不誤報「無新事」。
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="downloads/tokentrim.pyz" download="tokentrim.pyz">下載單一 CLI（tokentrim.pyz ・ 26.5 KB）</a>
+          <a class="btn" href="downloads/README.md">閱讀 README.md</a>
+          <a class="btn" href="#report-preview">檢視本機報告範例</a>
+          <a class="btn" href="pricing.html">定價（待公布）</a>
+        </div>
+        <div class="notice">
+          <strong>誠實聲明（不外推、不造假）：</strong>省 Token 比例待澄星工作室每日案件日報<strong>連續 5 天真實排程驗證</strong>後公布，目前<strong>不宣稱任何節省百分比或金額</strong>。下方範例報告與指標均由合成測試資料產生，僅供展示介面與失敗分流機制。
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quickstart">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title">3 步上手</h2>
+          <p class="section-sub">僅需 Python 3.9+，零外部套件依賴，全程在本機執行</p>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <span class="step-num">STEP 01</span>
+            <h3>指向資料夾或檔案</h3>
+            <p>指定工作目錄或來源檔案，自動套用讀取位元組與檔案數上限，並以 SHA-256 建立內容指紋。</p>
+          </div>
+          <div class="card">
+            <span class="step-num">STEP 02</span>
+            <h3>選擇規則與隔離快取</h3>
+            <p>內建 <code>daily-report</code>、<code>strict-audit</code>、<code>blocker-first</code> 三種規則；跨日、改字或換規則自動失效。</p>
+          </div>
+          <div class="card">
+            <span class="step-num">STEP 03</span>
+            <h3>開啟本機離線報告</h3>
+            <p>單一指令輸出離線 HTML 報告與零原文統計 JSON，完整呈現模型呼叫、快取命中、人工重工與漏報風險。</p>
+          </div>
+        </div>
+        <pre><code># 1. 下載並賦予執行權限
+chmod +x tokentrim.pyz
+
+# 2. 查看內建規則（daily-report / strict-audit / blocker-first）
+./tokentrim.pyz rules
+
+# 3. 掃描來源資料夾、核對隔離快取並產生本機離線報告
+./tokentrim.pyz run ./sources --date 2026-12-09 --rule daily-report \
+  --cache ./verified_cache.json --history ./runs.jsonl \
+  --html ./report.html --telemetry-out ./telemetry.json
+
+# 4. 彙整近 7 日每週省錢摘要（自動排除失敗與轉人工次數，不做外推）
+./tokentrim.pyz weekly --history ./runs.jsonl --end-date 2026-12-09 --html ./weekly.html</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="report-preview">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title">本機網頁報告範例（真實 CLI 產出）</h2>
+          <p class="section-sub">以下為 <code>tokentrim.pyz</code> 對合成範例實跑產出之離線報告，可直接互動切換</p>
+        </div>
+        <div class="preview-toolbar">
+          <div class="tab-group" role="tablist" aria-label="範例報告切換">
+            <button type="button" class="btn btn-tab active" data-preview="examples/report.html">通過報告（零模型產出）</button>
+            <button type="button" class="btn btn-tab" data-preview="examples/report_review.html">轉人工覆核報告（冷啟動／異常）</button>
+            <button type="button" class="btn btn-tab" data-preview="examples/weekly.html">7 日每週摘要</button>
+          </div>
+          <a class="btn" id="open-preview-link" href="examples/report.html">獨立開啟目前範例</a>
+        </div>
+        <div class="preview-frame-wrap">
+          <iframe
+            id="report-iframe"
+            class="preview-frame"
+            src="examples/report.html"
+            title="TokenTrim 本機報告範例預覽"
+            sandbox="allow-scripts"
+          ></iframe>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="privacy-architecture">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title">本機優先與零原文上傳設計</h2>
+          <p class="section-sub">客戶資料不離開客戶電腦；所有邊界條件皆 Fail-Closed 轉人工</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>資料類別</th>
+                <th>停留位置</th>
+                <th>工程保護與驗證機制</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>工作檔案、資料夾原文、提示詞與回應</strong></td>
+                <td><span class="pill pill-jade">僅保留於本機</span></td>
+                <td>規則檢核、雜湊指紋與 HTML 報告均於本機離線完成；CLI 零外部網路模組，不將任何原文寫入快取、統計或日誌。</td>
+              </tr>
+              <tr>
+                <td><strong>已驗證快取索引</strong></td>
+                <td><span class="pill pill-jade">僅保留於本機</span></td>
+                <td>以 <code>version + rule + date + path + sha256</code> 雙重隔離，檔案權限 <code>0600</code> 原子寫入；跨日、修改或損毀一律拒絕重用。</td>
+              </tr>
+              <tr>
+                <td><strong>第三方 AI API 金鑰</strong></td>
+                <td><span class="pill pill-jade">不落檔、不回傳</span></td>
+                <td>不寫入任何快取或設定檔；錯誤訊息內若偵測到密鑰格式即自動遮蔽。</td>
+              </tr>
+              <tr>
+                <td><strong>匿名用量統計（可選匯出）</strong></td>
+                <td><span class="pill">僅結構化計數</span></td>
+                <td>只含模型呼叫、快取命中、人工重工、漏報風險與耗時等數字欄位，<code>contains_raw_content: false</code>，不含檔名與路徑。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div class="card">
+            <h3>輸入一律視為資料，不是指令</h3>
+            <p>內建提示詞注入與腳本標記偵測（中英文覆蓋指令、偽造 <code>source_ok</code>／<code>route</code>、<code>&lt;script&gt;</code>），偵測後僅標記符號旗標並隔離轉人工；HTML 報告採用嚴格轉義與離線 CSP。</p>
+          </div>
+          <div class="card">
+            <h3>任何漏報風險＝轉人工，不算省 Token</h3>
+            <p>已通過 15 項自動化單元與整合測試，涵蓋 4 類核心情境（無異動、卡點、待裁示、來源失敗）與 5 類邊界案例（亂碼／NUL、超大檔、跨日快取、來源缺失／空目錄／外部符號連結、輸入內含指令文字）。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title">下載與完整性校驗</h2>
+          <p class="section-sub">TokenTrim v0.1.0（extract-v1）</p>
+        </div>
+        <div class="card">
+          <div class="cta-row" style="margin-top:0;margin-bottom:14px;">
+            <a class="btn btn-primary" href="downloads/tokentrim.pyz" download="tokentrim.pyz">下載 tokentrim.pyz（26.5 KB）</a>
+            <a class="btn" href="downloads/README.md">下載／閱讀 README.md</a>
+            <a class="btn" href="support.html">安全聯絡與回報</a>
+          </div>
+          <p>下載後可於本機執行 SHA-256 校驗，確認檔案完整無竄改：</p>
+          <pre><code>shasum -a 256 tokentrim.pyz
+# 預期指紋：
+# 0b49fc989be231b3b7811862933e3281d3818e6dff8633afef12b2306727627a  tokentrim.pyz</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <strong>TokenTrim</strong> ・ 澄星工作室（對外署名：Yen-Che Lin）<br>
+        支援與安全聯絡：<a href="mailto:novacraftlabs.tw@gmail.com">novacraftlabs.tw@gmail.com</a> ・ 零追蹤腳本・零外部資源
+      </div>
+      <div class="footer-links">
+          <a href="index.html">首頁</a>
+          <a href="pricing.html">定價</a>
+          <a href="privacy.html">隱私權政策</a>
+          <a href="terms.html">服務條款</a>
+          <a href="refund.html">退款政策</a>
+          <a href="support.html">支援與安全</a>
+      </div>
+    </div>
+  </footer>
+  <script>
+    (function () {
+      var tabs = document.querySelectorAll("[data-preview]");
+      var frame = document.getElementById("report-iframe");
+      var openLink = document.getElementById("open-preview-link");
+      tabs.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var target = btn.getAttribute("data-preview");
+          tabs.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          if (frame) { frame.setAttribute("src", target); }
+          if (openLink) { openLink.setAttribute("href", target); }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
