@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import datetime as dt
+import errno
 import hashlib
 import re
+import uuid
 from pathlib import Path
 from time import perf_counter
 from typing import Any, Iterable
@@ -13,11 +15,17 @@ from .cache import lookup_verified_entry, make_cache_key
 from .rules import RULES, validate_and_render
 from .security import redact_secrets, sanitize_source_label, scan_untrusted_text
 
+APP_VERSION = "0.1.0"
+TELEMETRY_SCHEMA_VERSION = "1.0.0"
 PIPELINE_VERSION = "extract-v1"
 DEFAULT_MAX_BYTES = 65_536
 DEFAULT_MAX_FILES = 100
 DEFAULT_EXTENSIONS: tuple[str, ...] = (".md", ".txt", ".json", ".log", ".csv")
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_TELEMETRY_ID_RE = re.compile(r"^[a-z0-9_\-]{1,48}$")
+_VALID_PLATFORMS = frozenset({"cli", "local_web", "webhook"})
+_VALID_PLAN_TIERS = frozenset({"free", "trial", "pro_monthly", "pro_annual", "lifetime"})
+_VALID_RUN_KINDS = frozenset({"daily_digest", "ad_hoc", "qa_benchmark"})
 
 
 def validate_iso_date(date_str: str) -> str:
@@ -83,7 +91,19 @@ def discover_sources(
                         }
                     )
                     continue
-                except OSError:
+                except OSError as exc:
+                    if exc.errno == errno.ELOOP:
+                        errors.append(
+                            {
+                                "source": redact_secrets(str(original)),
+                                "source_name": sanitize_source_label(original),
+                                "code": "unsafe_symlink",
+                                "reason": "安全限制：偵測到循環符號連結（Symlink Loop），已拒絕讀取並轉人工覆核",
+                                "security_flags": ["unsafe_symlink"],
+                                "raw_text_omitted": True,
+                            }
+                        )
+                        continue
                     errors.append(
                         {
                             "source": redact_secrets(str(original)),
@@ -285,6 +305,21 @@ def _format_bytes(n: int) -> str:
     return f"{n / (1024 * 1024):.2f} MB"
 
 
+def _coerce_uuid(value: str | None) -> str:
+    if isinstance(value, str):
+        try:
+            return str(uuid.UUID(value))
+        except ValueError:
+            pass
+    return str(uuid.uuid4())
+
+
+def _coerce_optional_slug(value: str | None) -> str | None:
+    if isinstance(value, str) and _TELEMETRY_ID_RE.fullmatch(value):
+        return value
+    return None
+
+
 def run(
     sources: Iterable[str | Path],
     cache: dict[str, Any] | None,
@@ -296,6 +331,16 @@ def run(
     baseline_tokens: int | None = None,
     cache_load_error: str | None = None,
     extensions: tuple[str, ...] = DEFAULT_EXTENSIONS,
+    install_id: str | None = None,
+    platform: str = "cli",
+    plan_tier: str = "free",
+    is_sandbox: bool = False,
+    run_kind: str | None = None,
+    is_first_report: bool = False,
+    is_baseline_run: bool = False,
+    baseline_cost_usd: float = 0.0,
+    experiment_id: str | None = None,
+    variant_id: str | None = None,
 ) -> dict[str, Any]:
     """Run bounded local ingestion, cache lookup, security scan, and deterministic render.
 
@@ -657,7 +702,9 @@ def run(
         omission_risk_reason = "全部指定來源均完成指紋核對與規則驗收，無缺漏異常"
 
     elapsed = round(perf_counter() - started, 6)
-    run_at_utc = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
+    now_utc = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+    run_at_utc = now_utc.isoformat()
+    timestamp_utc = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     metrics = {
         "model_calls": 0,
@@ -686,28 +733,62 @@ def run(
         "cache_isolation": "version+rule+date+path+sha256",
     }
 
-    # Strictly anonymized usage telemetry event (zero file paths, zero names, zero raw text).
+    # Strictly allowlisted telemetry event conforming to tokentrim_telemetry_schema.json v1.0.0
+    # (zero file paths, zero names, zero raw text, additionalProperties: false).
+    clean_platform = platform if platform in _VALID_PLATFORMS else "cli"
+    clean_plan_tier = plan_tier if plan_tier in _VALID_PLAN_TIERS else "free"
+    if run_kind in _VALID_RUN_KINDS:
+        clean_run_kind = run_kind
+    else:
+        clean_run_kind = "daily_digest" if rule == "daily-report" else "ad_hoc"
+
+    if route == "render":
+        execution_path = "cache_hit" if hits > 0 else "rule_only"
+    else:
+        execution_path = "escalated_manual"
+
+    budget_exceeded_flag = oversized_count > 0 or any(
+        p.get("code") == "too_many_files" for p in pending
+    )
+
     telemetry = {
-        "schema_version": "tokentrim-telemetry-v1",
-        "recorded_at_utc": run_at_utc,
-        "date": clean_date,
-        "version": PIPELINE_VERSION,
-        "rule": rule,
-        "route": route,
-        "model_calls": 0,
-        "model_tokens": 0,
-        "saved_tokens": saved_tokens,
-        "counted_as_saved": counted_as_saved,
-        "sources_total": sources_total,
-        "cache_hits": hits,
-        "cache_hit_rate": cache_hit_rate,
-        "manual_rework": manual_rework,
-        "omission_risk": omission_risk,
-        "bytes_read": bytes_read,
-        "seconds": elapsed,
-        "instruction_like_count": instruction_like_count,
-        "secret_pattern_count": secret_pattern_count,
-        "contains_raw_content": False,
+        "telemetry_schema_version": TELEMETRY_SCHEMA_VERSION,
+        "event_id": str(uuid.uuid4()),
+        "event_name": "report_run_completed",
+        "timestamp_utc": timestamp_utc,
+        "install_id": _coerce_uuid(install_id),
+        "platform": clean_platform,
+        "app_version": APP_VERSION,
+        "plan_tier": clean_plan_tier,
+        "experiment_id": _coerce_optional_slug(experiment_id),
+        "variant_id": _coerce_optional_slug(variant_id),
+        "is_sandbox": bool(is_sandbox),
+        "properties": {
+            "run_id": str(uuid.uuid4()),
+            "run_kind": clean_run_kind,
+            "is_first_report": bool(is_first_report),
+            "is_baseline_run": bool(is_baseline_run),
+            "clicks_to_aha": None,
+            "time_to_aha_seconds": min(elapsed, 86400.0),
+            "execution_path": execution_path,
+            "model_calls_count": 0,
+            "model_id": "none",
+            "input_tokens_uncached": 0,
+            "input_tokens_cached_read": 0,
+            "input_tokens_cache_write": 0,
+            "output_tokens": 0,
+            "local_fingerprint_cache_hits": hits,
+            "local_rule_filtered_count": len(discovered) if route == "render" else 0,
+            "baseline_estimated_tokens": int(baseline_tokens) if baseline_tokens is not None else 0,
+            "ai_cost_usd": 0.0,
+            "baseline_estimated_cost_usd": max(0.0, float(baseline_cost_usd)),
+            "source_missing_flag": missing_count > 0,
+            "budget_exceeded_flag": budget_exceeded_flag,
+            "verification_passed": route == "render",
+            "manual_rework_flag": manual_rework > 0,
+            "missed_alert_flag": False,
+            "is_qualified_report": counted_as_saved,
+        },
     }
 
     result: dict[str, Any] = {

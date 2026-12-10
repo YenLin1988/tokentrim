@@ -150,6 +150,10 @@ def _cmd_run(args: argparse.Namespace) -> int:
         print("參數錯誤：--baseline-tokens 不可為負數。", file=sys.stderr)
         return 1
 
+    if args.baseline_cost_usd < 0:
+        print("參數錯誤：--baseline-cost-usd 不可為負數。", file=sys.stderr)
+        return 1
+
     if args.include_all:
         extensions: tuple[str, ...] = ()
     elif args.ext:
@@ -172,6 +176,12 @@ def _cmd_run(args: argparse.Namespace) -> int:
         baseline_tokens=args.baseline_tokens,
         cache_load_error=cache_err,
         extensions=extensions,
+        install_id=args.install_id,
+        is_sandbox=args.sandbox,
+        run_kind=args.run_kind,
+        is_first_report=args.first_report,
+        is_baseline_run=args.baseline_run,
+        baseline_cost_usd=args.baseline_cost_usd,
     )
 
     weekly_summary = None
@@ -385,6 +395,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--html", type=Path, help="輸出離線簡約網頁報告（.html）路徑")
     p_run.add_argument("--json-out", type=Path, help="另存執行結果 JSON 路徑")
     p_run.add_argument("--telemetry-out", type=Path, help="另存零原文匿名用量統計 JSON 路徑")
+    p_run.add_argument(
+        "--run-kind",
+        choices=("daily_digest", "ad_hoc", "qa_benchmark"),
+        help="Telemetry 執行類型（預設依規則自動判斷）",
+    )
+    p_run.add_argument("--install-id", help="本機隨機 UUIDv4 安裝識別碼（未指定時自動產生）")
+    p_run.add_argument("--sandbox", action="store_true", help="標記為測試/沙盒執行（is_sandbox=true）")
+    p_run.add_argument("--baseline-run", action="store_true", help="標記為基準線執行（is_baseline_run=true）")
+    p_run.add_argument("--first-report", action="store_true", help="標記為首次報告（is_first_report=true）")
+    p_run.add_argument("--baseline-cost-usd", type=float, default=0.0, help="基準線估算成本（美元，預設 0.0）")
     p_run.add_argument("--open", dest="open_browser", action="store_true", help="產生 HTML 後以預設瀏覽器開啟")
     p_run.add_argument("--quiet", action="store_true", help="終端只輸出單行摘要")
     p_run.set_defaults(func=_cmd_run)

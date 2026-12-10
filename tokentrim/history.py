@@ -9,8 +9,30 @@ from typing import Any
 
 
 def append_run_history(history_path: Path, result: dict[str, Any]) -> dict[str, Any]:
-    """Append an anonymized run telemetry record to a local JSONL ledger (zero raw text)."""
-    record = dict(result["telemetry"])
+    """Append an anonymized run ledger record to a local JSONL file (zero raw text)."""
+    m = result.get("metrics", {})
+    sec = result.get("security", {})
+    record = {
+        "recorded_at_utc": result.get("run_at_utc"),
+        "date": result["date"],
+        "version": result.get("version"),
+        "rule": result.get("rule"),
+        "route": result.get("route"),
+        "model_calls": int(m.get("model_calls", 0)),
+        "model_tokens": int(m.get("model_tokens", 0)),
+        "saved_tokens": int(m.get("saved_tokens", 0)),
+        "counted_as_saved": bool(m.get("counted_as_saved", False)),
+        "sources_total": int(m.get("sources_total", 0)),
+        "cache_hits": int(m.get("cache_hits", 0)),
+        "cache_hit_rate": float(m.get("cache_hit_rate", 0.0)),
+        "manual_rework": int(m.get("manual_rework", 0)),
+        "omission_risk": m.get("omission_risk", "high"),
+        "bytes_read": int(m.get("bytes_read", 0)),
+        "seconds": float(m.get("seconds", 0.0)),
+        "instruction_like_count": int(sec.get("instruction_like_count", 0)),
+        "secret_pattern_count": int(sec.get("secret_pattern_count", 0)),
+        "contains_raw_content": False,
+    }
     history_path.parent.mkdir(parents=True, exist_ok=True)
     with history_path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")

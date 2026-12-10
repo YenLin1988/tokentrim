@@ -682,3 +682,77 @@ class AuditRegressionTests(unittest.TestCase):
             self.assertEqual(wk.returncode, 1)
             self.assertNotIn("Traceback", wk.stderr)
             self.assertIn("無法寫入", wk.stderr)
+
+    def test_telemetry_schema_v1_strict_allowlist(self):
+        import uuid as _uuid
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "daily.md"
+            p.write_text("測試日誌原文不可外洩", encoding="utf-8")
+            res = run([p], {}, "2026-12-09", baseline_tokens=28000, is_sandbox=True)
+            tel = res["telemetry"]
+
+            expected_top = {
+                "telemetry_schema_version",
+                "event_id",
+                "event_name",
+                "timestamp_utc",
+                "install_id",
+                "platform",
+                "app_version",
+                "plan_tier",
+                "experiment_id",
+                "variant_id",
+                "is_sandbox",
+                "properties",
+            }
+            self.assertEqual(set(tel.keys()), expected_top)
+            self.assertEqual(tel["telemetry_schema_version"], "1.0.0")
+            self.assertEqual(tel["event_name"], "report_run_completed")
+            _uuid.UUID(tel["event_id"])
+            _uuid.UUID(tel["install_id"])
+            self.assertRegex(tel["timestamp_utc"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+            self.assertIn(tel["platform"], {"cli", "local_web", "webhook"})
+            self.assertRegex(tel["app_version"], r"^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$")
+            self.assertIn(tel["plan_tier"], {"free", "trial", "pro_monthly", "pro_annual", "lifetime"})
+            self.assertIs(tel["is_sandbox"], True)
+
+            props = tel["properties"]
+            expected_props = {
+                "run_id",
+                "run_kind",
+                "is_first_report",
+                "is_baseline_run",
+                "clicks_to_aha",
+                "time_to_aha_seconds",
+                "execution_path",
+                "model_calls_count",
+                "model_id",
+                "input_tokens_uncached",
+                "input_tokens_cached_read",
+                "input_tokens_cache_write",
+                "output_tokens",
+                "local_fingerprint_cache_hits",
+                "local_rule_filtered_count",
+                "baseline_estimated_tokens",
+                "ai_cost_usd",
+                "baseline_estimated_cost_usd",
+                "source_missing_flag",
+                "budget_exceeded_flag",
+                "verification_passed",
+                "manual_rework_flag",
+                "missed_alert_flag",
+                "is_qualified_report",
+            }
+            self.assertEqual(set(props.keys()), expected_props)
+            _uuid.UUID(props["run_id"])
+            self.assertEqual(props["run_kind"], "daily_digest")
+            self.assertEqual(props["execution_path"], "escalated_manual")
+            self.assertRegex(props["model_id"], r"^[a-z0-9._\-]{1,48}$")
+            self.assertEqual(props["baseline_estimated_tokens"], 28000)
+            self.assertIs(props["verification_passed"], False)
+            self.assertIs(props["manual_rework_flag"], True)
+            self.assertIs(props["is_qualified_report"], False)
+            serialized = json.dumps(tel, ensure_ascii=False)
+            self.assertNotIn("測試日誌原文", serialized)
+            self.assertNotIn("daily.md", serialized)
